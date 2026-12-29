@@ -53,7 +53,7 @@ Media goes browser-to-browser over WebRTC; it never passes through the server. T
 
 You need **OBS Studio 31 or newer**, installed from obsproject.com (or, on Ubuntu, the official OBS PPA), with its built-in Browser plugin. Node.js is bundled; nothing else needs installing.
 
-Download the file for your system from the [latest release](https://github.com/callstromcodeworks/studiohost/releases/tag/latest), which is rebuilt from every change to `main`. Close OBS before installing.
+Download the file for your system from the [releases page](https://github.com/callstromcodeworks/studiohost/releases). Pick the newest numbered version if there is one. The [latest build](https://github.com/callstromcodeworks/studiohost/releases/tag/latest) is rebuilt from every change to `main`, so it is newer but less settled. Close OBS before installing.
 
 ### Windows
 
@@ -70,7 +70,7 @@ If the Tools menu shows names like `Menu.Wizard` instead of "Studio Host: Setup 
 ### macOS (12 or newer, Apple Silicon or Intel)
 
 1. Download `studiohost-<version>-macos-universal.pkg` and double-click it.
-2. The installer isn't signed yet, so macOS blocks it the first time. Open **System Settings → Privacy & Security**, scroll down to the message about `studiohost`, click **Open Anyway**, and run the installer again.
+2. If the installer isn't signed and notarized, macOS blocks it the first time. A numbered version's release notes say whether it is. To run a blocked installer, open **System Settings → Privacy & Security**, scroll down to the message about `studiohost`, click **Open Anyway**, and run the installer again.
 3. Choose **Install for me only** if asked. It installs to `~/Library/Application Support/obs-studio/plugins/studiohost.plugin`.
 
 To update, run the new installer. To uninstall, delete `~/Library/Application Support/obs-studio/plugins/studiohost.plugin` (in Finder: **Go → Go to Folder…** and paste `~/Library/Application Support/obs-studio/plugins`).
@@ -184,7 +184,7 @@ To get more detail for a problem not listed here, start OBS with the environment
 
 ## Building
 
-The plugin uses the official [obs-plugintemplate](https://github.com/obsproject/obs-plugintemplate) build system. GitHub Actions builds Windows, macOS (universal) and Ubuntu packages on pushes to `main`, tags and pull requests.
+The plugin uses the official [obs-plugintemplate](https://github.com/obsproject/obs-plugintemplate) build system. GitHub Actions builds Windows, macOS (universal) and Ubuntu packages on pushes to `main`, tags and pull requests. [RELEASING.md](RELEASING.md) covers making a numbered release.
 
 To build locally, fetch the Node.js runtime first, then build as with any plugin from the template:
 

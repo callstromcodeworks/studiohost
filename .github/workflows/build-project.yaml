@@ -5,6 +5,9 @@ on:
       pluginName:
         description: Project name detected by parsing build spec file
         value: ${{ jobs.check-event.outputs.pluginName }}
+      macosSigning:
+        description: State of the macOS installer (notarized, signed or unsigned); empty when none was built
+        value: ${{ jobs.macos-build.outputs.signing }}
 jobs:
   check-event:
     name: Check GitHub Event Data 🔎
@@ -75,6 +78,8 @@ jobs:
     name: Build for macOS 🍏
     runs-on: macos-15
     needs: check-event
+    outputs:
+      signing: ${{ steps.signing.outputs.signing }}
     defaults:
       run:
         shell: zsh --no-rcs --errexit --pipefail {0}
@@ -158,6 +163,21 @@ jobs:
           notarize: ${{ fromJSON(needs.check-event.outputs.notarize) && fromJSON(steps.codesign.outputs.haveNotarizationUser) }}
           codesignUser: ${{ secrets.MACOS_NOTARIZATION_USERNAME }}
           codesignPass: ${{ secrets.MACOS_NOTARIZATION_PASSWORD }}
+
+      - name: Check Installer Signature 🔏
+        id: signing
+        if: fromJSON(needs.check-event.outputs.package)
+        run: |
+          : Check Installer Signature 🔏
+          local -a installers=(release/*-macos-universal.pkg)
+          local signing='unsigned'
+          if pkgutil --check-signature ${installers[1]}; then
+            signing='signed'
+            if xcrun stapler validate ${installers[1]}; then signing='notarized'; fi
+          fi
+
+          print "signing=${signing}" >> $GITHUB_OUTPUT
+          print "macOS installer: ${signing}" >> $GITHUB_STEP_SUMMARY
 
       - name: Upload Artifacts 📡
         uses: actions/upload-artifact@v4
