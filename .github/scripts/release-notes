@@ -25,7 +25,7 @@ Studio Host needs OBS Studio 31 or newer. See the [install steps](https://github
 ### Signing
 
 - **macOS:** ${mac_note}
-- **Windows:** The plugin is not signed.
+- **Windows:** The installer and the plugin are not signed, so Windows may warn about them. The README explains how to run the installer.
 - **Linux:** The package is not signed.
 
 You can check any download against the SHA-256 checksums below.

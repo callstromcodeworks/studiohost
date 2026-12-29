@@ -1,0 +1,22 @@
+#!/bin/sh
+# Makes the plugin available in the folder that the installed OBS reads.
+#
+# The package puts it in obs-modules/plugins, for OBS 33 and newer. OBS 32 and older read only
+# obs-plugins, so they get a link there. This also runs when the obs-studio package changes (see
+# "triggers"), so the link follows OBS upgrades and downgrades.
+set -e
+
+link=@legacy_link@
+
+case "$1" in
+  configure | triggered)
+    version="$(dpkg-query -W -f '${Version}' obs-studio 2> /dev/null || true)"
+    version="${version#*:}" # drop the epoch
+    if [ -n "${version}" ] && dpkg --compare-versions "${version}" lt 33~; then
+      mkdir -p "$(dirname "${link}")"
+      ln -sfn @legacy_link_target@ "${link}"
+    elif [ -L "${link}" ]; then
+      rm -f "${link}"
+    fi
+    ;;
+esac

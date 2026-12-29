@@ -57,19 +57,16 @@ Download the file for your system from the [releases page](https://github.com/ca
 
 ### Windows
 
-1. Download `studiohost-<version>-windows-x64.zip`.
-2. **If you installed Studio Host in the OBS program folder before** (usually `C:\Program Files\obs-studio`), delete that copy first: `obs-plugins\64bit\studiohost.dll`, `obs-plugins\64bit\studiohost.pdb` and the `data\obs-plugins\studiohost` folder. Your settings are kept elsewhere and aren't affected. If the old copy stays, OBS 32 and older keep running it instead of the new one.
-3. Press **Windows+R**, enter `%ProgramData%\obs-studio` and press Enter. If Windows can't find it, create the folder `obs-studio` in `C:\ProgramData` (a hidden folder). Inside it, open the `plugins` folder, or create it.
-4. Extract the zip into `plugins`. Afterwards you should have, inside `C:\ProgramData\obs-studio\plugins`:
-   - `studiohost\studiohost.dll` (used by OBS 33 and newer)
-   - `studiohost\bin\64bit\studiohost.dll` (the same file, used by OBS 31 and 32)
-   - `studiohost\data\` (with `locale`, `app` and `node` inside)
+1. Download `studiohost-<version>-windows-x64-installer.exe` and run it. It isn't signed, so Windows may warn about it: choose **More info**, then **Run anyway**.
+2. Check that it found your OBS folder, and choose **Install**. The installer reads the version of OBS there and installs to the plugin folder that version uses. It also removes any older copy of Studio Host, and keeps your settings.
 
-To update, close OBS and extract the new zip the same way, replacing files when asked. To uninstall, delete the `studiohost` folder.
+To update, close OBS and run the new installer. **Run the installer again after you update OBS from 32 or older to 33 or newer**, because newer versions use a different folder and OBS 34 won't look in the old one. To uninstall, use **Settings → Apps** in Windows.
 
-For a portable OBS 33 or newer, extract the zip into a `plugins` folder inside the OBS folder instead. A portable OBS 31 or 32 doesn't read that folder.
+For a portable OBS, choose its folder in the installer. A portable copy isn't listed in Windows' apps: to uninstall it, delete `plugins\studiohost` from the OBS folder (OBS 33 and newer), or `obs-plugins\64bit\studiohost.dll`, `obs-plugins\64bit\studiohost.pdb` and `data\obs-plugins\studiohost` (OBS 31 and 32).
 
-If the Tools menu shows names like `Menu.Wizard` instead of "Studio Host: Setup Wizard", OBS found the plugin but not its data: check that the `data` folder is at `studiohost\data`.
+There is also a zip, for installing by hand. Extract it into `C:\ProgramData\obs-studio\plugins`, creating that folder if needed. It holds the plugin in both places, for older and newer versions of OBS. If you ever extracted a Studio Host zip into the OBS program folder, delete that copy: `obs-plugins\64bit\studiohost.dll`, `obs-plugins\64bit\studiohost.pdb` and `data\obs-plugins\studiohost`.
+
+If the Tools menu shows names like `Menu.Wizard` instead of "Studio Host: Setup Wizard", OBS found the plugin but not its data. Run the installer again.
 
 ### macOS (12 or newer, Apple Silicon or Intel)
 
@@ -100,7 +97,7 @@ The OBS `.deb` files on OBS's GitHub releases page install under `/usr/local` an
 
 ### OBS 34
 
-OBS 34 will stop loading plugins from the folders that OBS 32 and older use. Studio Host installs into both the old and the new folders, so the same download is meant for OBS 31 through 34. OBS 34 isn't out yet, so this hasn't been tried in it.
+OBS 33 introduced new plugin folders, and OBS 34 will stop reading the old ones. Studio Host installs to the folder that your version of OBS uses. The Linux package also switches by itself when OBS is updated. OBS 34 isn't out yet, so none of this has been tried in it.
 
 ### Check it worked
 

@@ -18,18 +18,14 @@ annotate() { # annotate <level> <title> <file>
   echo "::$1 title=$2::${body}"
 }
 
-# Install the tree as the package does. OBS 33 and newer load obs-modules/plugins, older ones obs-plugins,
-# and each must find both the plugin and its data there.
-for part in lib*/obs-modules/plugins/studiohost.so lib*/obs-plugins/studiohost.so \
-  lib*/*/obs-modules/plugins/studiohost.so lib*/*/obs-plugins/studiohost.so \
-  share/obs/obs-modules/plugins/studiohost/app share/obs/obs-plugins/studiohost/app; do
-  for path in "${release}"/${part}; do [[ -e "${path}" ]] && echo "found ${path#"${release}/"}"; done
-done | tee installed-parts.txt
-if [[ "$(wc -l < installed-parts.txt)" -ne 4 ]]; then
-  echo "::error::Built plugin not found in both plugin folders under ${release}"
+# Install the tree as the package does, including the script that adds a link for OBS 32 and older.
+so="$(find "${release}" -path '*/obs-modules/plugins/studiohost.so' | head -n 1)"
+if [[ -z "${so}" || ! -d "${release}/share/obs/obs-modules/plugins/studiohost/app" ]]; then
+  echo "::error::Built plugin not found under ${release}"
   exit 1
 fi
 sudo cp -a "${release}/." /usr/
+sudo sh "${root}"/build_x86_64/package/postinst configure
 
 sudo apt-get install -y -qq xvfb > /dev/null
 

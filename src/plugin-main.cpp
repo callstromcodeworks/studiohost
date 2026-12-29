@@ -56,7 +56,7 @@ static bool other_copy_loaded()
 bool obs_module_load(void)
 {
 	// OBS 32 and older load every copy they find, and two would fight over the dock and the server.
-	// That happens on Windows when an older version is left in the OBS program folder.
+	// That happens on Windows when a copy from an older zip is left in the OBS program folder.
 	if (other_copy_loaded()) {
 		obs_log(LOG_WARNING,
 			"not loading %s: another copy of Studio Host is already loaded. Delete the older one.",

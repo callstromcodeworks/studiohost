@@ -31,14 +31,23 @@ function(set_target_properties_plugin target)
     PROPERTIES VERSION ${PLUGIN_VERSION} SOVERSION ${PLUGIN_VERSION_MAJOR} PREFIX ""
   )
 
-  # OBS 33 added obs-modules/plugins, and OBS 34 reads nothing else. OBS 32 and older read only
-  # obs-plugins, so install a link there. OBS 33 reads both and skips the second one it finds.
+  # OBS 33 and newer load plugins from obs-modules/plugins. OBS 32 and older read only obs-plugins:
+  # the package's postinst script checks which OBS is installed and adds a link there for them.
   install(
     TARGETS ${target}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}/obs-modules/plugins
   )
-  _install_link("../obs-modules/plugins/${target}.so" "${CMAKE_INSTALL_LIBDIR}/obs-plugins" "${target}.so")
+  set(legacy_link "/usr/${CMAKE_INSTALL_LIBDIR}/obs-plugins/${target}.so")
+  set(legacy_link_target "../obs-modules/plugins/${target}.so")
+  foreach(script IN ITEMS postinst prerm)
+    configure_file(
+      "${CMAKE_CURRENT_SOURCE_DIR}/cmake/linux/package/${script}.in"
+      "${CMAKE_CURRENT_BINARY_DIR}/package/${script}"
+      @ONLY
+      FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
+    )
+  endforeach()
 
   if(TARGET plugin-support)
     target_link_libraries(${target} PRIVATE plugin-support)
