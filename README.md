@@ -182,7 +182,7 @@ To get more detail for a problem not listed here, start OBS with the environment
 
 ## Building
 
-The plugin uses the official [obs-plugintemplate](https://github.com/obsproject/obs-plugintemplate) build system. GitHub Actions builds Windows, macOS (universal) and Ubuntu packages on pushes to `main`, tags and pull requests.
+The plugin uses the official [obs-plugintemplate](https://github.com/obsproject/obs-plugintemplate) build system. The GitHub Actions workflows that build the Windows, macOS (universal) and Ubuntu packages are currently switched off.
 
 To build locally, fetch the Node.js runtime first, then build as with any plugin from the template:
 

@@ -1,13 +1,12 @@
 name: Push
 run-name: ${{ github.ref_name }} push run 🚀
+# Automatic runs are off until release work starts. To publish builds again, replace
+# workflow_dispatch with the triggers below and enable the workflows in the Actions tab:
+#   push:
+#     branches: [master, main, 'release/**']
+#     tags: ['*']
 on:
-  push:
-    branches:
-      - master
-      - main
-      - 'release/**'
-    tags:
-      - '*'
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
