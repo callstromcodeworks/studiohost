@@ -77,7 +77,8 @@ function Package {
     $NsisArgs = @(
         '/V3'
         "/DVERSION=${ProductVersion}"
-        "/DPAYLOAD=${ProjectRoot}/release/${Configuration}/${ProductName}"
+        # makensis finds no files when a path has forward slashes in it.
+        "/DPAYLOAD=$("${ProjectRoot}/release/${Configuration}/${ProductName}" -replace '/', '\')"
         "/DOUTPUT=${ProjectRoot}/release/${OutputName}-installer.exe"
         "${ProjectRoot}/cmake/windows/installer.nsi"
     )

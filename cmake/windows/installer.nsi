@@ -168,10 +168,10 @@ Section
 
   DetailPrint "Found OBS Studio $ObsVersion. Installing to $ModuleDir"
   SetOutPath "$ModuleDir"
-  File "${PAYLOAD}/studiohost.dll"
-  File /nonfatal "${PAYLOAD}/studiohost.pdb"
+  File "${PAYLOAD}\studiohost.dll"
+  File /nonfatal "${PAYLOAD}\studiohost.pdb"
   SetOutPath "$DataDir"
-  File /r "${PAYLOAD}/data/*"
+  File /r "${PAYLOAD}\data\*"
 
   ${If} $Portable == 0
     WriteUninstaller "$DataDir\uninstall.exe"
