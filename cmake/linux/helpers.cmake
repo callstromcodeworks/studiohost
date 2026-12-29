@@ -4,6 +4,14 @@ include_guard(GLOBAL)
 
 include(helpers_common)
 
+# _install_link: Install a symbolic link called `name` in `destination`, pointing at `link_target`
+function(_install_link link_target destination name)
+  set(link_dir "${CMAKE_CURRENT_BINARY_DIR}/links/${destination}")
+  file(MAKE_DIRECTORY "${link_dir}")
+  file(CREATE_LINK "${link_target}" "${link_dir}/${name}" SYMBOLIC)
+  install(FILES "${link_dir}/${name}" DESTINATION "${destination}")
+endfunction()
+
 # set_target_properties_plugin: Set target properties for use in obs-studio
 function(set_target_properties_plugin target)
   set(options "")
@@ -23,11 +31,14 @@ function(set_target_properties_plugin target)
     PROPERTIES VERSION ${PLUGIN_VERSION} SOVERSION ${PLUGIN_VERSION_MAJOR} PREFIX ""
   )
 
+  # OBS 33 added obs-modules/plugins, and OBS 34 reads nothing else. OBS 32 and older read only
+  # obs-plugins, so install a link there. OBS 33 reads both and skips the second one it finds.
   install(
     TARGETS ${target}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}/obs-plugins
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}/obs-modules/plugins
   )
+  _install_link("../obs-modules/plugins/${target}.so" "${CMAKE_INSTALL_LIBDIR}/obs-plugins" "${target}.so")
 
   if(TARGET plugin-support)
     target_link_libraries(${target} PRIVATE plugin-support)
@@ -72,6 +83,14 @@ function(target_install_resources target)
       DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/data/"
       DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/obs/obs-plugins/${target}
       USE_SOURCE_PERMISSIONS
+    )
+
+    # The data itself stays in the older folder and the new one gets the link: earlier packages have a
+    # real folder there, and dpkg doesn't replace a folder with a link when a package is upgraded.
+    _install_link(
+      "../../obs-plugins/${target}"
+      "${CMAKE_INSTALL_DATAROOTDIR}/obs/obs-modules/plugins"
+      "${target}"
     )
 
     add_custom_command(

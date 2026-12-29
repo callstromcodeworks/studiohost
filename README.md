@@ -58,14 +58,18 @@ Download the file for your system from the [releases page](https://github.com/ca
 ### Windows
 
 1. Download `studiohost-<version>-windows-x64.zip`.
-2. Open your OBS program folder, the one that contains `bin`, `data` and `obs-plugins`. It's usually `C:\Program Files\obs-studio`.
-3. Extract the zip into that folder, merging with the folders already there. Windows asks for administrator permission. Afterwards you should have:
-   - `obs-plugins\64bit\studiohost.dll`
-   - `data\obs-plugins\studiohost\` (with `locale`, `app` and `node` inside)
+2. **If you installed Studio Host in the OBS program folder before** (usually `C:\Program Files\obs-studio`), delete that copy first: `obs-plugins\64bit\studiohost.dll`, `obs-plugins\64bit\studiohost.pdb` and the `data\obs-plugins\studiohost` folder. Your settings are kept elsewhere and aren't affected. If the old copy stays, OBS 32 and older keep running it instead of the new one.
+3. Press **Windows+R**, enter `%ProgramData%\obs-studio` and press Enter. If Windows can't find it, create the folder `obs-studio` in `C:\ProgramData` (a hidden folder). Inside it, open the `plugins` folder, or create it.
+4. Extract the zip into `plugins`. Afterwards you should have, inside `C:\ProgramData\obs-studio\plugins`:
+   - `studiohost\studiohost.dll` (used by OBS 33 and newer)
+   - `studiohost\bin\64bit\studiohost.dll` (the same file, used by OBS 31 and 32)
+   - `studiohost\data\` (with `locale`, `app` and `node` inside)
 
-To update, close OBS and extract the new zip the same way, replacing files when asked. To uninstall, delete `obs-plugins\64bit\studiohost.dll`, `obs-plugins\64bit\studiohost.pdb` and the `data\obs-plugins\studiohost` folder.
+To update, close OBS and extract the new zip the same way, replacing files when asked. To uninstall, delete the `studiohost` folder.
 
-If the Tools menu shows names like `Menu.Wizard` instead of "Studio Host: Setup Wizard", OBS found the plugin but not its `data` folder: check that it's at `data\obs-plugins\studiohost`.
+For a portable OBS 33 or newer, extract the zip into a `plugins` folder inside the OBS folder instead. A portable OBS 31 or 32 doesn't read that folder.
+
+If the Tools menu shows names like `Menu.Wizard` instead of "Studio Host: Setup Wizard", OBS found the plugin but not its data: check that the `data` folder is at `studiohost\data`.
 
 ### macOS (12 or newer, Apple Silicon or Intel)
 
@@ -93,6 +97,10 @@ sudo apt install ./studiohost-*-x86_64-linux-gnu.deb
 To update, install the new `.deb` the same way. To uninstall, run `sudo apt remove studiohost`.
 
 The OBS `.deb` files on OBS's GitHub releases page install under `/usr/local` and look for plugins only there, so they don't find this package, which installs under `/usr`.
+
+### OBS 34
+
+OBS 34 will stop loading plugins from the folders that OBS 32 and older use. Studio Host installs into both the old and the new folders, so the same download is meant for OBS 31 through 34. OBS 34 isn't out yet, so this hasn't been tried in it.
 
 ### Check it worked
 
@@ -223,7 +231,7 @@ The release packages include the official Node.js runtime (the version pinned in
 
 The full Node.js license text, with every third-party notice, is the `LICENSE` file from the Node.js release. It ships with the runtime in every package, next to the `node` executable:
 
-- Windows: `data\obs-plugins\studiohost\node\LICENSE`
+- Windows: `studiohost\data\node\LICENSE`
 - macOS: `studiohost.plugin/Contents/Resources/node/LICENSE`
 - Linux: `/usr/share/obs/obs-plugins/studiohost/node/LICENSE`
 
