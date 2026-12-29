@@ -10,8 +10,6 @@ trap 'echo "::warning title=obs-smoke-test::command failed (line ${LINENO}): ${B
 config="${1:-RelWithDebInfo}"
 root="$(pwd)"
 release="${root}/release/${config}"
-so="$(find "${release}" -name studiohost.so | head -n 1)"
-data="$(find "${release}" -type d -path '*obs-plugins/studiohost' | head -n 1)"
 cfg="${HOME}/.config/obs-studio"
 
 annotate() { # annotate <level> <title> <file>
@@ -20,16 +18,18 @@ annotate() { # annotate <level> <title> <file>
   echo "::$1 title=$2::${body}"
 }
 
-if [[ -z "${so}" || -z "${data}" ]]; then
+# Install the tree as the package does, including the script that adds a link for OBS 32 and older.
+so="$(find "${release}" -path '*/obs-modules/plugins/studiohost.so' | head -n 1)"
+if [[ -z "${so}" || ! -d "${release}/share/obs/obs-modules/plugins/studiohost/app" ]]; then
   echo "::error::Built plugin not found under ${release}"
   exit 1
 fi
+sudo cp -a "${release}/." /usr/
+sudo sh "${root}"/build_x86_64/package/postinst configure
 
 sudo apt-get install -y -qq xvfb > /dev/null
 
-mkdir -p "${cfg}/plugins/studiohost/bin/64bit" "${cfg}/plugin_config/obs-websocket"
-cp "${so}" "${cfg}/plugins/studiohost/bin/64bit/"
-cp -r "${data}" "${cfg}/plugins/studiohost/data"
+mkdir -p "${cfg}/plugin_config/obs-websocket"
 cat > "${cfg}/plugin_config/obs-websocket/config.json" <<'JSON'
 {"alerts_enabled": false, "auth_required": false, "first_load": false, "server_enabled": true, "server_password": "", "server_port": 4455}
 JSON

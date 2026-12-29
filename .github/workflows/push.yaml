@@ -116,7 +116,7 @@ jobs:
 
           # Installers and archives only; debug symbols stay as workflow artifacts.
           files=(artifacts/!(*dSYMs|*dbgsym)/*.@(exe|zip|pkg|deb|tar.xz))
-          for type in zip pkg deb tar.xz; do
+          for type in exe zip pkg deb tar.xz; do
             matches=(artifacts/!(*dSYMs|*dbgsym)/*."${type}")
             if (( ${#matches[@]} == 0 )); then
               echo "::error::No .${type} file was built."

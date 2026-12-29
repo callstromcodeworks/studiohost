@@ -42,4 +42,4 @@ The bundled Node.js is signed again with the same certificate, because the entit
 
 ## Signing on Windows and Linux
 
-Neither is set up. The Windows package is a zip with an unsigned `studiohost.dll`; the `node.exe` in it keeps its own signature from the OpenJS Foundation. The `.deb` is unsigned.
+Neither is set up. The Windows installer, the zip and the `studiohost.dll` in them are unsigned, so Windows may warn about the installer; the `node.exe` in them keeps its own signature from the OpenJS Foundation. The `.deb` is unsigned.
