@@ -77,7 +77,7 @@ To update, run the new installer. To uninstall, delete `~/Library/Application Su
 
 ### Linux (Ubuntu 24.04 or newer)
 
-The `.deb` is for the OBS installed from Ubuntu packages. It doesn't work with the Flatpak or Snap versions of OBS. Ubuntu's own OBS package is older than 31, so install OBS from the official PPA first:
+The `.deb` is for the OBS installed from Ubuntu packages. It doesn't work with the Flatpak or Snap versions of OBS. OBS 33 and newer need Ubuntu 26.04; on Ubuntu 24.04, OBS 32 is the last version. Install OBS from the official PPA first:
 
 ```sh
 sudo add-apt-repository ppa:obsproject/obs-studio
@@ -91,6 +91,8 @@ sudo apt install ./studiohost-*-x86_64-linux-gnu.deb
 ```
 
 To update, install the new `.deb` the same way. To uninstall, run `sudo apt remove studiohost`.
+
+The OBS `.deb` files on OBS's GitHub releases page install under `/usr/local` and look for plugins only there, so they don't find this package, which installs under `/usr`.
 
 ### Check it worked
 
