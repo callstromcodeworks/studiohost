@@ -110,6 +110,16 @@ build() {
     typeset -gx CODESIGN_TEAM="$(print "${CODESIGN_IDENT}" | /usr/bin/sed -En 's/.+\((.+)\)/\1/p')"
   }
 
+  # The bundled Node.js is a separate executable inside the plugin, and Node.js signs it with an
+  # entitlement that notarization refuses. Sign it before it is copied into the plugin and sealed there.
+  if (( codesign )) && [[ ${CODESIGN_IDENT} != '-' ]] {
+    log_group 'Signing the bundled Node.js...'
+    codesign --force --timestamp --options runtime \
+      --entitlements ${project_root}/cmake/macos/node-entitlements.plist \
+      --sign "${CODESIGN_IDENT}" ${project_root}/data/node/node
+    ${project_root}/data/node/node --version
+  }
+
   log_group "Configuring ${product_name}..."
   cmake -S ${project_root} ${cmake_args}
 

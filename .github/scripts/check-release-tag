@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Checks that a release tag is well formed and matches the version in buildspec.json and package.json.
+#   .github/scripts/check-release-tag 1.2.3 | 1.2.3-beta1 | 1.2.3-rc1
+# Prints "version=<tag>" and "prerelease=true|false" for GITHUB_OUTPUT.
+set -euo pipefail
+
+tag="${1:?usage: check-release-tag <tag>}"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+
+if [[ ! "${tag}" =~ ^([0-9]+\.[0-9]+\.[0-9]+)(-(beta|rc)[0-9]*)?$ ]]; then
+  echo "::error::Release tags look like 1.2.3, 1.2.3-beta1 or 1.2.3-rc1, without a leading v. Got '${tag}'." >&2
+  exit 1
+fi
+base="${BASH_REMATCH[1]}"
+suffix="${BASH_REMATCH[2]}"
+
+for file in buildspec.json package.json; do
+  version="$(jq -r '.version' "${root}/${file}")"
+  if [[ "${version}" != "${base}" ]]; then
+    echo "::error::Tag '${tag}' does not match version ${version} in ${file}. Update the version, then tag that commit." >&2
+    exit 1
+  fi
+done
+
+echo "version=${tag}"
+if [[ -n "${suffix}" ]]; then echo 'prerelease=true'; else echo 'prerelease=false'; fi

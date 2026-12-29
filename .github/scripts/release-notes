@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Prints the notes for a versioned release, in Markdown.
+#   .github/scripts/release-notes <version> <notarized|signed|unsigned> <file>...
+# The second argument is the state of the macOS installer, as checked by the macOS build.
+set -euo pipefail
+
+version="${1:?usage: release-notes <version> <notarized|signed|unsigned> <file>...}"
+mac_signing="${2:?missing the macOS signing state}"
+shift 2
+
+case "${mac_signing}" in
+  notarized) mac_note='The installer is signed and notarized by Apple.' ;;
+  signed) mac_note='The installer is signed but not notarized by Apple, so macOS blocks it the first time. The README explains how to open it.' ;;
+  unsigned) mac_note='The installer is not signed, so macOS blocks it the first time. The README explains how to open it.' ;;
+  *) echo "::error::Unknown macOS signing state '${mac_signing}'." >&2; exit 1 ;;
+esac
+
+cat <<NOTES
+Studio Host needs OBS Studio 31 or newer. See the [install steps](https://github.com/callstromcodeworks/studiohost/blob/${version}/README.md#install).
+
+### Not tested on Windows or macOS
+
+**The Windows and macOS builds have not been tested.** They compile, but nobody has checked that they work in OBS. Only the Linux build is tested, by automated checks in a real OBS. If you try Studio Host on Windows or macOS, please [report what you find](https://github.com/callstromcodeworks/studiohost/issues).
+
+### Signing
+
+- **macOS:** ${mac_note}
+- **Windows:** The plugin is not signed.
+- **Linux:** The package is not signed.
+
+You can check any download against the SHA-256 checksums below.
+
+### Checksums
+
+\`\`\`
+NOTES
+for file in "$@"; do
+  echo "$(sha256sum "${file}" | cut -d ' ' -f 1)  ${file##*/}"
+done
+echo '```'
