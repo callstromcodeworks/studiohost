@@ -12,6 +12,7 @@
 //   {type:'restart'}                         config changed; please restart me
 //   {type:'network', configured, state, publicUrl}  guest-side status changed
 //   {type:'open-wizard'}                      show the setup wizard window
+//   {type:'open-update', file}                open a downloaded update package (its installer)
 //   {type:'setup-done'}                       the wizard finished; close its window
 //   {type:'feed', on}                         start/stop sending the OBS output (only needed while guests are connected)
 //   {type:'widgets', items:[{id,name,url,visible}]}  web widgets to keep as Browser Sources in the Studio scene

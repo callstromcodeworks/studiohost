@@ -99,6 +99,15 @@ The OBS `.deb` files on OBS's GitHub releases page install under `/usr/local` an
 
 OBS 33 introduced new plugin folders, and OBS 34 will stop reading the old ones. Studio Host installs to the folder that your version of OBS uses. The Linux package also switches by itself when OBS is updated. OBS 34 isn't out yet, so none of this has been tried in it.
 
+### Updates
+
+Studio Host looks for a new version about once a day, also while OBS is closed. The setting is **Check for updates automatically**, in the dock's **Setup** tab and in the Windows installer. It's on unless you turn it off.
+
+- **Windows and macOS:** the new installer is downloaded in the background, and you get a notification. Choose **Install** in the dock to open it. Nothing is installed until you do.
+- **Linux:** if Studio Host was installed as a package, you're only told that there is a new version. Studio Host isn't in a package repository yet, so download the new `.deb` from the releases page and install it with `apt` as above.
+
+The first start of OBS after installing sets up the check for your user account: a task in Task Scheduler on Windows, a systemd user timer (`systemctl --user status studiohost-update-check.timer`) on Linux, and a launchd agent on macOS. It runs a few times a day but asks GitHub only once, and waits while OBS is streaming or recording. It asks GitHub for the latest numbered release, which shows GitHub your IP address, and sends nothing else about you. Turning the setting off removes it. If you uninstall Studio Host on Linux or macOS, turn the setting off first; otherwise a small file that does nothing is left behind.
+
 ### Check it worked
 
 Start OBS. On first launch Studio Host starts its server, opens the setup wizard, and creates the built-in scenes (**Studio Host: Studio**, **Studio Host: Guest Screen Share**, and one per guest slot) in the current scene collection. The **Studio Host** dock is under the **Docks** menu. If none of this appears, open **Help → Log Files → View Current Log** and search for `studiohost`.
@@ -166,7 +175,7 @@ Media (audio and video) still travels peer-to-peer between each guest's browser 
 
 ## Data and security
 
-Settings, branding, banners and uploads live in the plugin's config folder (Tools → Studio Host: Open Data Folder): `config.json` (including your setup and, in Automatic mode, your hostname and its token), `state.json`, `uploads/`, and `tls/` (certificates and the Let's Encrypt account key).
+Settings, branding, banners and uploads live in the plugin's config folder (Tools → Studio Host: Open Data Folder): `config.json` (including your setup and, in Automatic mode, your hostname and its token), `state.json`, `uploads/`, `updates/` (what the update check found and downloaded), and `tls/` (certificates and the Let's Encrypt account key).
 
 - Pages loaded from `127.0.0.1` on the local port are trusted — that is how OBS connects without a key. The guest port never trusts anyone without a key.
 - The invite link only lets someone into the backstage area; only producers can put people on stage.

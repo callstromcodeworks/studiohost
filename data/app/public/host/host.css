@@ -1,7 +1,9 @@
 body { min-height: 100vh; }
-.app { display: grid; grid-template-rows: auto 1fr; min-height: 100vh; }
+.app { display: grid; grid-template-rows: auto auto 1fr; min-height: 100vh; }
 .topbar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 5; }
 .brand { color: var(--accent); }
+.update-bar { grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; background: var(--panel-2); border-bottom: 1px solid var(--accent); }
+.app > .topbar { grid-row: 1; } .app > .layout { grid-row: 3; }
 .small { font-size: 12px; }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px; align-items: start; }
 @media (min-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr) 380px; } .col-side { position: sticky; top: 60px; max-height: calc(100vh - 72px); } }

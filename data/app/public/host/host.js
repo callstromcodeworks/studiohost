@@ -507,6 +507,8 @@ function renderSetup() {
     ...obsSection,
     h('h2', null, 'Connection extras'),
     settingsForm(),
+    h('h2', null, 'Updates'),
+    h('div', { id: 'update-settings' }, updateSettings()),
   );
 }
 
@@ -575,6 +577,54 @@ function settingsForm() {
     );
   }).catch((e) => box.replaceChildren(h('p.muted.small', null, e.message)));
   return box;
+}
+
+// ---- updates ------------------------------------------------------------------
+/** What the background check found (see updates.js on the server). @type {any} */
+let update = null;
+const updateText = () => (update.state === 'package-manager' ? 'An update is available for Studio Host, update it through your package manager'
+  : update.state === 'ready' ? `Studio Host ${update.version} is ${update.platform === 'linux' ? 'downloaded' : 'ready to install'}.` : `Studio Host ${update.version} is available.`);
+const updateButtons = () => [
+  update.state === 'ready' ? h('button.btn.small.primary', { onclick: installUpdate }, update.platform === 'linux' ? 'Show package' : 'Install') : null,
+  h('button.btn.small', { onclick: () => window.open(update.url, '_blank') }, update.state === 'available' ? 'Download page' : `What’s new in ${update.version}`),
+];
+async function installUpdate() {
+  try { await client.post('update-install'); toast(update.platform === 'linux' ? 'The folder with the package is opening.' : 'The installer is opening. Close OBS before you continue in it.', { ms: 10000 }); }
+  catch (e) { toast(e.message, { error: true, ms: 8000 }); }
+}
+function renderUpdate() {
+  const bar = $('#update-bar');
+  const show = !!update && update.state !== 'none' && !update.dismissed;
+  bar.classList.toggle('hidden', !show);
+  if (!show) return;
+  bar.replaceChildren(h('span.grow', null, updateText()), ...updateButtons().filter(Boolean),
+    h('button.btn.small', { title: 'Hide this until the next version', onclick: () => client.post('update-dismiss').catch((e) => toast(e.message, { error: true })) }, 'Dismiss'));
+}
+/** Replaces only this part of the Setup tab, so unsaved edits in the rest stay. */
+const refreshUpdateSettings = () => $('#update-settings')?.replaceChildren(updateSettings());
+/** The Updates part of the Setup tab. */
+function updateSettings() {
+  if (!update) return h('p.muted.small', null, 'Updates are managed on the OBS computer.');
+  const auto = h('input', { type: 'checkbox', id: 'check-updates' });
+  auto.checked = update.enabled;
+  auto.disabled = !update.supported;
+  auto.addEventListener('change', async () => {
+    try { toast((await client.post('config-save', { checkForUpdates: auto.checked })).message); }
+    catch (e) { auto.checked = !auto.checked; toast(e.message, { error: true }); }
+  });
+  const now = h('button.btn.small', { onclick: async () => {
+    now.disabled = true; now.textContent = 'Checking…';
+    try { update = await client.post('update-check'); if (update.state === 'none') toast('Studio Host is up to date.'); }
+    catch (e) { toast(e.message, { error: true, ms: 8000 }); }
+    renderUpdate(); refreshUpdateSettings();
+  } }, 'Check now');
+  const last = update.checkedAt ? ` Last checked ${new Date(update.checkedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.` : '';
+  return h('div.stack', null,
+    h('label.check', null, auto, ' Check for updates automatically'),
+    h('div.muted.small', null, update.supported ? 'Runs in the background about once a day, also while OBS is closed. It asks GitHub for the latest release.' : 'Not available when running from source.'),
+    update.enabled && update.problem ? h('div.note', null, `The background check couldn’t be set up on this computer: ${update.problem}`) : null,
+    h('div', null, update.state === 'none' ? `Version ${update.current}.${last}` : updateText()),
+    h('div.row.wrap', null, ...(update.state === 'none' ? [] : updateButtons().filter(Boolean)), now));
 }
 
 // ---- OBS scenes and status (when running inside the Studio Host OBS plugin) ----------
@@ -713,9 +763,12 @@ async function main() {
     if (network && !network.remoteOnly && (m.status.seq ?? 0) < (network.seq ?? 0)) return; // older than what we have
     network = m.status; if (currentTab === 'setup') renderSetup(); updateInvite();
   });
+  client.on('update', (m) => { update = m.update; renderUpdate(); if (currentTab === 'setup') refreshUpdateSettings(); });
   client.on('invite', async () => { await updateInvite(); if (currentTab === 'setup') renderSetup(); });
   client.on('lost', () => { $('#fatal').textContent = 'Reconnecting to Studio Host…'; $('#fatal').classList.remove('hidden'); setTimeout(() => location.reload(), 3000); });
   renderer.start(15);
+  update = await client.post('update-status').catch(() => null);
+  renderUpdate();
   info = await client.post('info').catch(() => null);
   // Setup can only be viewed and changed on the OBS computer.
   const fetched = await client.post('network-status').catch(() => ({ remoteOnly: true }));

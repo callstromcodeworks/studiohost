@@ -25,6 +25,8 @@ export const CONFIG_PATH = join(DATA_DIR, 'config.json');
  * @property {number} [guestKeyIssuedAt] When guestKey was made (ms); set by invite.js.
  * @property {number} inviteExpiryHours  How long an invite link works: 1, 2, 6, 12 or 24 hours, or 0 for never.
  * @property {string} [rejoinSecret]    Signs the tickets that let guests rejoin after the link has changed.
+ * @property {boolean} [checkForUpdates]  Set in the dock; without it the installer's choice counts, else on (updates.js).
+ * @property {string} [dismissedUpdate]   Version whose notice was closed in the dock.
  * @property {number} maxGuests
  * @property {{width: number, height: number, fps: number}} output
  * @property {{maxKbps: number, totalKbps: number, codec?: 'auto' | 'h264'}} guestFeed  Caps on the program

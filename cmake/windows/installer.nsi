@@ -1,6 +1,6 @@
 ; Windows installer: finds OBS, reads its version, and installs into the plugin folder that version loads.
 ;   makensis /DVERSION=<version> /DPAYLOAD=<folder with studiohost.dll and data> /DOUTPUT=<file.exe> installer.nsi
-; Silent install: <file.exe> /S [/D=<OBS folder>]
+; Silent install: <file.exe> /S [/NOUPDATES] [/D=<OBS folder>]
 ;
 ;                  plugin                                               data
 ; OBS 33 and newer ProgramData\obs-studio\plugins\studiohost            ...\studiohost\data
@@ -13,6 +13,8 @@ SetCompressor /SOLID lzma
 
 !include MUI2.nsh
 !include LogicLib.nsh
+!include FileFunc.nsh
+!include Sections.nsh
 
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Studio Host"
 !define OBS_EXE "bin\64bit\obs64.exe"
@@ -36,6 +38,7 @@ Var ObsVersion ; the whole version, for messages
 Var Portable   ; 1 when OBS runs in portable mode, where it ignores ProgramData
 Var ModuleDir  ; where studiohost.dll goes
 Var DataDir    ; where the data goes
+Var ChoiceRead ; 1 once the last choice about updates was read
 
 !define MUI_ABORTWARNING
 !define MUI_PAGE_HEADER_TEXT "Choose your OBS"
@@ -44,6 +47,9 @@ Var DataDir    ; where the data goes
 !define MUI_DIRECTORYPAGE_TEXT_DESTINATION "OBS Studio folder"
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE CheckObs
 !insertmacro MUI_PAGE_DIRECTORY
+!define MUI_COMPONENTSPAGE_SMALLDESC
+!define MUI_COMPONENTSPAGE_TEXT_TOP "Choose whether Studio Host looks for updates. You can change this later in the Setup tab of the Studio Host dock."
+!insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
@@ -51,16 +57,19 @@ Var DataDir    ; where the data goes
 
 ; A loaded plugin can't be opened for writing, which shows that OBS is still running.
 !macro StopIfInUse file
+  !define InUseId ${__COUNTER__}
   ${If} ${FileExists} "${file}"
+    try_${InUseId}:
     ClearErrors
     FileOpen $0 "${file}" a
     ${If} ${Errors}
-      MessageBox MB_OK|MB_ICONEXCLAMATION "OBS is still using Studio Host. Close OBS and try again.$\r$\n$\r$\n${file}" /SD IDOK
+      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "OBS is still using Studio Host. Close OBS, then choose Retry.$\r$\n$\r$\n${file}" /SD IDCANCEL IDRETRY try_${InUseId}
       SetErrorLevel 3
       Quit
     ${EndIf}
     FileClose $0
   ${EndIf}
+  !undef InUseId
 !macroend
 
 ; The copies inside an OBS folder: from the older zip packages, and in portable mode.
@@ -141,9 +150,12 @@ Function CheckObs
       StrCpy $ModuleDir "$ModuleDir\bin\64bit"
     ${EndIf}
   ${EndIf}
+
+  Call ReadUpdatesChoice
 FunctionEnd
 
-Section
+Section "Studio Host" SecMain
+  SectionIn RO
   ${If} ${Silent} ; the page that runs this isn't shown
     Call CheckObs
   ${EndIf}
@@ -185,6 +197,50 @@ Section
   ${EndIf}
 SectionEnd
 
+Section "Check for updates automatically" SecUpdates
+SectionEnd
+
+; Passes the choice to Studio Host, which sets up the background check for each Windows user when OBS
+; starts. The setting in the dock, once used, takes precedence.
+Section "-choice"
+  StrCpy $1 "false"
+  ${If} ${SectionIsSelected} ${SecUpdates}
+    StrCpy $1 "true"
+  ${EndIf}
+  FileOpen $0 "$DataDir\install.json" w
+  FileWrite $0 '{"checkForUpdates": $1}$\r$\n'
+  FileClose $0
+SectionEnd
+
+!insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecMain} "The Studio Host plugin for OBS."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecUpdates} "Asks GitHub about once a day, also while OBS is closed, and downloads new versions. You choose when to install them."
+!insertmacro MUI_FUNCTION_DESCRIPTION_END
+
+; Starts from the choice made in the last install.
+Function ReadUpdatesChoice
+  ${If} $ChoiceRead == 1
+    Return
+  ${EndIf}
+  StrCpy $ChoiceRead 1
+  ClearErrors
+  FileOpen $0 "$DataDir\install.json" r
+  ${IfNot} ${Errors}
+    FileRead $0 $1
+    FileClose $0
+    StrCpy $1 $1 24
+    ${If} $1 == '{"checkForUpdates": fals'
+      !insertmacro UnselectSection ${SecUpdates}
+    ${EndIf}
+  ${EndIf}
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/NOUPDATES" $1
+  ${IfNot} ${Errors}
+    !insertmacro UnselectSection ${SecUpdates}
+  ${EndIf}
+FunctionEnd
+
 Function un.onInit
   SetShellVarContext all
   SetRegView 64
@@ -193,6 +249,9 @@ FunctionEnd
 Section Uninstall
   !insertmacro StopIfInUse "$APPDATA\obs-studio\plugins\studiohost\studiohost.dll"
   !insertmacro StopIfInUse "$APPDATA\obs-studio\plugins\studiohost\bin\64bit\studiohost.dll"
+  ; The background update checks of every Windows user (update-schedule.js makes them).
+  nsExec::Exec `powershell.exe -NoProfile -NonInteractive -Command "Get-ScheduledTask -TaskName 'Studio Host update check*' | Unregister-ScheduledTask -Confirm:$$false"`
+  Pop $0
   RMDir /r "$APPDATA\obs-studio\plugins\studiohost"
   DeleteRegKey HKLM "${UNINSTALL_KEY}"
 SectionEnd

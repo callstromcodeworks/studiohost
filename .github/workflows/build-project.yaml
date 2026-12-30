@@ -318,6 +318,9 @@ jobs:
       - name: Fetch Node.js Runtime 📦
         run: ./build-aux/Fetch-Node.ps1
 
+      - name: Test the Update Check in Task Scheduler 🔄
+        run: ./data/node/node.exe --test test/updates.test.mjs
+
       - name: Build Plugin 🧱
         uses: ./.github/actions/build-plugin
         with:

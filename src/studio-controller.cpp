@@ -32,6 +32,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <QDesktopServices>
 #include <QDir>
 #include <QDockWidget>
+#include <QFileInfo>
 #include <QMainWindow>
 #include <QDialog>
 #include <QMessageBox>
@@ -329,6 +330,8 @@ void StudioController::onServerMessage(const QByteArray &json)
 		feed->setEnabled(obs_data_get_bool(msg, "on"));
 	} else if (strcmp(type, "open-wizard") == 0) {
 		openWizard();
+	} else if (strcmp(type, "open-update") == 0) {
+		openUpdate(QString::fromUtf8(obs_data_get_string(msg, "file")));
 	} else if (strcmp(type, "setup-done") == 0) {
 		if (wizard)
 			wizard->hide();
@@ -509,6 +512,20 @@ void StudioController::openWizard()
 	wizard->raise();
 	wizard->activateWindow();
 	obs_log(LOG_INFO, "setup wizard shown (visible: %s)", wizard->isVisible() ? "yes" : "no");
+}
+
+// Opens a downloaded update: its installer on Windows and macOS. Linux has none that would update a
+// copy installed by hand, so show the folder with the package there.
+void StudioController::openUpdate(const QString &file)
+{
+	obs_log(LOG_INFO, "opening the update %s", file.toUtf8().constData());
+#if defined(_WIN32) || defined(__APPLE__)
+	bool ok = QDesktopServices::openUrl(QUrl::fromLocalFile(file));
+#else
+	bool ok = QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(file).absolutePath()));
+#endif
+	if (!ok)
+		obs_log(LOG_WARNING, "could not open the update");
 }
 
 // ---- scenes and dock --------------------------------------------------------------
