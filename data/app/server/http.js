@@ -25,6 +25,7 @@ const VIDEO_EXT = new Set(['.mp4', '.webm', '.mov']);
  * @param {{studio: import('./studio.js').Studio, config: import('./config.js').StudioConfig, invite: import('./invite.js').Invite, links: () => object,
  *   obsSetup: () => Promise<string>, obsScene: (scene: string, slot?: number) => Promise<string>,
  *   configView: () => object, configSave: (body: any) => string, managed: boolean,
+ *   updates: {view: () => any, check: () => Promise<any>, install: () => Promise<void>, dismiss: () => void},
  *   network: {status: () => any, apply: (b: any) => any, recheck: () => Promise<any>, openWizard: () => boolean, finished: () => void}}} ctx
  * @param {boolean} localListener true for the 127.0.0.1 HTTP listener used by OBS
  */
@@ -191,6 +192,18 @@ export function createHandler(ctx, localListener) {
         if (route === 'config-get') return json(res, 200, ctx.configView());
         try { return json(res, 200, { message: ctx.configSave(body) }); }
         catch (err) { return json(res, 400, { error: err.message }); }
+      }
+      case 'update-status':
+      case 'update-check':
+      case 'update-install':
+      case 'update-dismiss': {
+        if (client.role !== 'host' || client.remote) return json(res, 403, { error: 'Updates can only be managed from the OBS computer.' });
+        try {
+          if (route === 'update-check') return json(res, 200, await ctx.updates.check());
+          if (route === 'update-install') await ctx.updates.install();
+          if (route === 'update-dismiss') ctx.updates.dismiss();
+          return json(res, 200, ctx.updates.view());
+        } catch (err) { return json(res, 502, { error: err.message }); }
       }
       default:
         return json(res, 404, { error: 'not found' });

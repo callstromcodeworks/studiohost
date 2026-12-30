@@ -69,6 +69,7 @@ private:
 
 public:
 	void openWizard();
+	void openUpdate(const QString &file);
 
 private:
 	void readSavedSettings();

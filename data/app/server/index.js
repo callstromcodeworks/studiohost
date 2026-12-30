@@ -9,6 +9,8 @@ import { createHandler, createUpgradeHandler } from './http.js';
 import { PluginChannel } from './ipc.js';
 import { Studio } from './studio.js';
 import { Invite, INVITE_EXPIRY_CHOICES } from './invite.js';
+import { checkForUpdate, checksEnabled, currentVersion, markLive, matchesHash, readStatus } from './updates.js';
+import { setSchedule } from './update-schedule.js';
 import { NetworkManager, defaultNetworkSettings, validateSettings } from './network.js';
 
 const channel = MANAGED ? new PluginChannel() : null;
@@ -20,7 +22,7 @@ invite.on('changed', () => studio.broadcast({ type: 'invite' }, (c) => c.role ==
 
 studio.obs = { managed: MANAGED, ...(channel?.status || {}) };
 if (channel) {
-  channel.onStatus = (status) => { studio.obs = { managed: true, ...status }; studio.broadcastState(); };
+  channel.onStatus = (status) => { studio.obs = { managed: true, ...status }; studio.broadcastState(); updates.markLive(); };
   studio.onSlots = (count) => channel.send({ type: 'slots', count });
   studio.onContent = (c) => channel.send({ type: 'content', ...c });
   studio.onFeedWanted = (on) => channel.send({ type: 'feed', on });
@@ -92,11 +94,12 @@ function links() {
 
 /** Studio settings that apply to both setup modes (no restart needed). */
 function configView() {
-  return { iceServers: config.iceServers, maxGuests: config.maxGuests, localPort: config.localPort, guestFeed: config.guestFeed, inviteExpiryHours: invite.hours };
+  return { iceServers: config.iceServers, maxGuests: config.maxGuests, localPort: config.localPort, guestFeed: config.guestFeed, inviteExpiryHours: invite.hours, updates: updates.view() };
 }
 
 /** @param {any} body @returns {string} */
 function configSave(body) {
+  /** @type {Record<string, any>} */
   const patch = {};
   if ('maxGuests' in body) {
     const n = Number(body.maxGuests);
@@ -118,6 +121,10 @@ function configSave(body) {
     if (codec !== 'auto' && codec !== 'h264') throw new Error('Program video codec must be "auto" or "h264".');
     patch.guestFeed = { ...config.guestFeed, maxKbps, totalKbps, codec };
   }
+  if ('checkForUpdates' in body) {
+    if (typeof body.checkForUpdates !== 'boolean') throw new Error('Checking for updates must be on or off.');
+    patch.checkForUpdates = body.checkForUpdates;
+  }
   const expiry = 'inviteExpiryHours' in body ? Number(body.inviteExpiryHours) : invite.hours;
   if (!INVITE_EXPIRY_CHOICES.includes(expiry)) throw new Error('Invite links can expire after 1, 2, 6, 12 or 24 hours, or never.');
   let restart = false;
@@ -129,15 +136,78 @@ function configSave(body) {
   saveConfigPatch(patch);
   if (expiry !== invite.hours) invite.setExpiry(expiry);
   Object.assign(config, restart ? { ...patch, localPort: config.localPort } : patch);
+  if ('checkForUpdates' in patch) updates.schedule();
   if (patch.guestFeed) studio.broadcast({ type: 'guest-feed', guestFeed: patch.guestFeed }, (c) => c.role === 'program');
   if (restart && channel) {
     setTimeout(() => channel.send({ type: 'restart' }), 300);
     return 'Saved. Studio Host is restarting to use the new local port.';
   }
+  if (Object.keys(patch).join() === 'checkForUpdates') return patch.checkForUpdates ? 'Studio Host will check for updates automatically.' : 'Automatic update checks are off.';
   return restart ? 'Saved. Restart Studio Host to use the new local port.' : 'Saved. New guests get the updated settings.';
 }
 
+/**
+ * Updates. The operating system runs the checks (update-schedule.js), whether OBS is open or not; this
+ * turns them on and off and tells the dock what they found. A source checkout never schedules any.
+ */
+const installed = currentVersion();
+const updates = {
+  shown: '',
+  problem: '',
+  live: false,
+  view() {
+    const { state, version, url, checkedAt } = readStatus(DATA_DIR, installed.version);
+    return {
+      supported: installed.installed, enabled: checksEnabled(config), problem: updates.problem, current: installed.version,
+      platform: process.platform, state, version, url, checkedAt, dismissed: !!version && config.dismissedUpdate === version,
+    };
+  },
+  /** Sends the dock the current view if it changed. */
+  refresh() {
+    const update = updates.view(), text = JSON.stringify(update);
+    if (text === updates.shown) return;
+    updates.shown = text;
+    studio.broadcast({ type: 'update', update }, (c) => c.role === 'host' && !c.remote);
+  },
+  /** Makes the operating system's schedule match the setting. */
+  async schedule() {
+    if (!installed.installed) return;
+    try { await setSchedule(checksEnabled(config), DATA_DIR); updates.problem = ''; }
+    catch (err) {
+      console.error(`[updates] could not turn the background check ${checksEnabled(config) ? 'on' : 'off'}: ${err.message}`);
+      updates.problem = err.message;
+    }
+    updates.refresh();
+  },
+  async check() {
+    try { await checkForUpdate({ dataDir: DATA_DIR, force: true, version: installed.version }); }
+    catch (err) { throw new Error(`Could not check for updates: ${err.cause?.message || err.message}`); }
+    updates.refresh();
+    return updates.view();
+  },
+  /** Opens the downloaded package; its installer takes over from there. */
+  async install() {
+    const s = readStatus(DATA_DIR, installed.version);
+    if (!channel) throw new Error('Installing updates needs the Studio Host OBS plugin.');
+    if (s.state !== 'ready' || !s.file || !s.sha256 || !(await matchesHash(s.file, s.sha256))) throw new Error('The update is missing or damaged. Choose "Check now" to download it again.');
+    channel.send({ type: 'open-update', file: s.file });
+  },
+  dismiss() {
+    config.dismissedUpdate = readStatus(DATA_DIR, installed.version).version;
+    saveConfigPatch({ dismissedUpdate: config.dismissedUpdate });
+    updates.refresh();
+  },
+  /** Background checks wait while OBS is streaming or recording. */
+  markLive() {
+    const live = !!(studio.obs.streaming || studio.obs.recording);
+    if (live || updates.live) { try { markLive(DATA_DIR, live); } catch { /* the check runs anyway */ } }
+    updates.live = live;
+  },
+};
+setInterval(() => { updates.refresh(); updates.markLive(); }, 60_000).unref();
+
 const ctx = {
+  updates,
   studio, config, invite, links, configView, configSave,
   managed: MANAGED,
   obsSetup: () => (channel ? channel.request('setupScenes') : Promise.reject(new Error('Creating scenes needs the Studio Host OBS plugin.'))),
@@ -176,6 +246,8 @@ async function start() {
   // Guest side: whatever the setup chose (nothing until setup has run).
   network.start().catch((err) => console.error('[network]', err.message));
 
+  updates.schedule();
+
   const l = links();
   if (channel) {
     channel.send({
@@ -199,7 +271,7 @@ async function start() {
     network.once('status', () => { if (network.publicUrl) console.log(`  Guest invite link: ${network.publicUrl}/guest/?k=${invite.key}\n`); });
   }
 
-  const shutdown = async () => { await network.stop(); local.close(); process.exit(0); };
+  const shutdown = async () => { if (updates.live) markLive(DATA_DIR, false); await network.stop(); local.close(); process.exit(0); };
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
   // The plugin closes stdin on exit: release router mappings first.

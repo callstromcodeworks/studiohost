@@ -57,15 +57,16 @@ Download the file for your system from the [releases page](https://github.com/ca
 
 ### Windows
 
-1. Download `studiohost-<version>-windows-x64.zip`.
-2. Open your OBS program folder, the one that contains `bin`, `data` and `obs-plugins`. It's usually `C:\Program Files\obs-studio`.
-3. Extract the zip into that folder, merging with the folders already there. Windows asks for administrator permission. Afterwards you should have:
-   - `obs-plugins\64bit\studiohost.dll`
-   - `data\obs-plugins\studiohost\` (with `locale`, `app` and `node` inside)
+1. Download `studiohost-<version>-windows-x64-installer.exe` and run it. It isn't signed, so Windows may warn about it: choose **More info**, then **Run anyway**.
+2. Check that it found your OBS folder, and choose **Install**. The installer reads the version of OBS there and installs to the plugin folder that version uses. It also removes any older copy of Studio Host, and keeps your settings.
 
-To update, close OBS and extract the new zip the same way, replacing files when asked. To uninstall, delete `obs-plugins\64bit\studiohost.dll`, `obs-plugins\64bit\studiohost.pdb` and the `data\obs-plugins\studiohost` folder.
+To update, close OBS and run the new installer. **Run the installer again after you update OBS from 32 or older to 33 or newer**, because newer versions use a different folder and OBS 34 won't look in the old one. To uninstall, use **Settings → Apps** in Windows.
 
-If the Tools menu shows names like `Menu.Wizard` instead of "Studio Host: Setup Wizard", OBS found the plugin but not its `data` folder: check that it's at `data\obs-plugins\studiohost`.
+For a portable OBS, choose its folder in the installer. A portable copy isn't listed in Windows' apps: to uninstall it, delete `plugins\studiohost` from the OBS folder (OBS 33 and newer), or `obs-plugins\64bit\studiohost.dll`, `obs-plugins\64bit\studiohost.pdb` and `data\obs-plugins\studiohost` (OBS 31 and 32).
+
+There is also a zip, for installing by hand. Extract it into `C:\ProgramData\obs-studio\plugins`, creating that folder if needed. It holds the plugin in both places, for older and newer versions of OBS. If you ever extracted a Studio Host zip into the OBS program folder, delete that copy: `obs-plugins\64bit\studiohost.dll`, `obs-plugins\64bit\studiohost.pdb` and `data\obs-plugins\studiohost`.
+
+If the Tools menu shows names like `Menu.Wizard` instead of "Studio Host: Setup Wizard", OBS found the plugin but not its data. Run the installer again.
 
 ### macOS (12 or newer, Apple Silicon or Intel)
 
@@ -93,6 +94,19 @@ sudo apt install ./studiohost-*-x86_64-linux-gnu.deb
 To update, install the new `.deb` the same way. To uninstall, run `sudo apt remove studiohost`.
 
 The OBS `.deb` files on OBS's GitHub releases page install under `/usr/local` and look for plugins only there, so they don't find this package, which installs under `/usr`.
+
+### OBS 34
+
+OBS 33 introduced new plugin folders, and OBS 34 will stop reading the old ones. Studio Host installs to the folder that your version of OBS uses. The Linux package also switches by itself when OBS is updated. OBS 34 isn't out yet, so none of this has been tried in it.
+
+### Updates
+
+Studio Host looks for a new version about once a day, also while OBS is closed. The setting is **Check for updates automatically**, in the dock's **Setup** tab and in the Windows installer. It's on unless you turn it off.
+
+- **Windows and macOS:** the new installer is downloaded in the background, and you get a notification. Choose **Install** in the dock to open it. Nothing is installed until you do.
+- **Linux:** if Studio Host was installed as a package, you're only told that there is a new version. Studio Host isn't in a package repository yet, so download the new `.deb` from the releases page and install it with `apt` as above.
+
+The first start of OBS after installing sets up the check for your user account: a task in Task Scheduler on Windows, a systemd user timer (`systemctl --user status studiohost-update-check.timer`) on Linux, and a launchd agent on macOS. It runs a few times a day but asks GitHub only once, and waits while OBS is streaming or recording. It asks GitHub for the latest numbered release, which shows GitHub your IP address, and sends nothing else about you. Turning the setting off removes it. If you uninstall Studio Host on Linux or macOS, turn the setting off first; otherwise a small file that does nothing is left behind.
 
 ### Check it worked
 
@@ -161,7 +175,7 @@ Media (audio and video) still travels peer-to-peer between each guest's browser 
 
 ## Data and security
 
-Settings, branding, banners and uploads live in the plugin's config folder (Tools → Studio Host: Open Data Folder): `config.json` (including your setup and, in Automatic mode, your hostname and its token), `state.json`, `uploads/`, and `tls/` (certificates and the Let's Encrypt account key).
+Settings, branding, banners and uploads live in the plugin's config folder (Tools → Studio Host: Open Data Folder): `config.json` (including your setup and, in Automatic mode, your hostname and its token), `state.json`, `uploads/`, `updates/` (what the update check found and downloaded), and `tls/` (certificates and the Let's Encrypt account key).
 
 - Pages loaded from `127.0.0.1` on the local port are trusted — that is how OBS connects without a key. The guest port never trusts anyone without a key.
 - The invite link only lets someone into the backstage area; only producers can put people on stage.
@@ -223,7 +237,7 @@ The release packages include the official Node.js runtime (the version pinned in
 
 The full Node.js license text, with every third-party notice, is the `LICENSE` file from the Node.js release. It ships with the runtime in every package, next to the `node` executable:
 
-- Windows: `data\obs-plugins\studiohost\node\LICENSE`
+- Windows: `studiohost\data\node\LICENSE`
 - macOS: `studiohost.plugin/Contents/Resources/node/LICENSE`
 - Linux: `/usr/share/obs/obs-plugins/studiohost/node/LICENSE`
 

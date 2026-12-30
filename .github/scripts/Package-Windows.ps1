@@ -53,6 +53,7 @@ function Package {
         ErrorAction = 'SilentlyContinue'
         Path = @(
             "${ProjectRoot}/release/${ProductName}-*-windows-*.zip"
+            "${ProjectRoot}/release/${ProductName}-*-windows-*.exe"
         )
     }
 
@@ -66,6 +67,22 @@ function Package {
         Verbose = ($Env:CI -ne $null)
     }
     Compress-Archive -Force @CompressArgs
+    Log-Group
+
+    Log-Group "Building the ${ProductName} installer..."
+    $MakeNsis = "${env:ProgramFiles(x86)}/NSIS/makensis.exe"
+    if ( ! ( Test-Path $MakeNsis ) ) {
+        Invoke-External choco install nsis --yes --no-progress
+    }
+    $NsisArgs = @(
+        '/V3'
+        "/DVERSION=${ProductVersion}"
+        # makensis finds no files when a path has forward slashes in it.
+        "/DPAYLOAD=$("${ProjectRoot}/release/${Configuration}/${ProductName}" -replace '/', '\')"
+        "/DOUTPUT=${ProjectRoot}/release/${OutputName}-installer.exe"
+        "${ProjectRoot}/cmake/windows/installer.nsi"
+    )
+    Invoke-External $MakeNsis @NsisArgs
     Log-Group
 }
 

@@ -13,6 +13,8 @@ Pushing a version tag builds every package and creates a **draft** release on Gi
 3. When the *Push* workflow finishes, open the draft on the releases page. Its notes say whether the macOS installer came out notarized, signed or unsigned.
 4. Add what changed to the notes, then publish.
 
+Publishing is what installed copies notice: their update check looks at GitHub's latest release, which leaves out drafts and pre-releases. They download the Windows `-installer.exe` or the macOS `.pkg` by name, so keep those file names.
+
 If the tag doesn't match the version in the two files, the workflow stops before building. To redo a release, delete the draft and the tag, then tag again.
 
 The `latest` release is separate. It is replaced on every push to `main` and is marked as a pre-release, so GitHub shows the newest numbered version as the latest one.
@@ -42,4 +44,4 @@ The bundled Node.js is signed again with the same certificate, because the entit
 
 ## Signing on Windows and Linux
 
-Neither is set up. The Windows package is a zip with an unsigned `studiohost.dll`; the `node.exe` in it keeps its own signature from the OpenJS Foundation. The `.deb` is unsigned.
+Neither is set up. The Windows installer, the zip and the `studiohost.dll` in them are unsigned, so Windows may warn about the installer; the `node.exe` in them keeps its own signature from the OpenJS Foundation. The `.deb` is unsigned.

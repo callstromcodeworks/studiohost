@@ -63,3 +63,7 @@ target_sources(
 )
 
 set_target_properties_plugin(${CMAKE_PROJECT_NAME} PROPERTIES OUTPUT_NAME ${_name})
+
+# The server compares this with the latest release when it checks for updates.
+file(CONFIGURE OUTPUT version.json CONTENT "{\"version\": \"@PROJECT_VERSION@\"}\n" @ONLY)
+target_add_resource(${CMAKE_PROJECT_NAME} "${CMAKE_CURRENT_BINARY_DIR}/version.json")
